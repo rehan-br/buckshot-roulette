@@ -1,0 +1,16 @@
+# Milestone 1: simulator + tests (pure-Python core; numpy only for the encoder).
+numpy>=1.26
+pytest>=8.0
+
+# --- Later milestones (kept here as a reference; uncomment when reached) ---
+# Milestone 3-4 (RL):
+#   gymnasium>=0.29
+#   sb3-contrib>=2.3        # MaskablePPO
+#   stable-baselines3>=2.3
+#   torch>=2.2
+# Milestone 5-7 (perception + actuation):
+#   mss>=9.0
+#   opencv-python>=4.9
+#   pytesseract>=0.3
+#   pynput>=1.7
+#   mss>=9.0

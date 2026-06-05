@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.playwright-mcp
+CLAUDE.md
+game-mechanics.md
+# trained models / logs (later milestones)
+runs/
+models/
+*.zip
+*.pt
+# saved screenshots for perception dev
+captures/

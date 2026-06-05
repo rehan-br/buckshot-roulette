@@ -1,0 +1,24 @@
+[project]
+name = "buckshot-agent"
+version = "0.1.0"
+description = "ML agent that plays Buckshot Roulette via simulator-trained policy + screen perception"
+requires-python = ">=3.11"
+
+# Milestone 1 (simulator + tests) only needs numpy. The ML / CV / actuation deps
+# (sb3-contrib, torch, gymnasium, mss, opencv, pynput, ...) are added in later
+# milestones and pinned in requirements-*.txt so the pure simulator stays light.
+dependencies = [
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+# src-layout: make `import buckshot` work without an editable install.
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+where = ["src"]
