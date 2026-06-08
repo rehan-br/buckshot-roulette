@@ -34,6 +34,16 @@ class GameConfig:
     # Pool to draw dealt items from. Default = all 9 ("support everywhere", spec §0).
     item_pool: tuple[int, ...] = tuple(range(NUM_ITEMS))
 
+    # Who acts first on each RELOAD (new set within a round, when new items are dealt).
+    #   None -> continue with whoever's turn it is (turn order persists across the reload)
+    #   0/1  -> reset so that player acts first each new set
+    # Default 0 models SINGLE-PLAYER Buckshot: verified from the decompiled
+    # RoundManager.StartRound, a reload always hands the first turn back to the player
+    # (seat 0 = the human/agent here), regardless of who emptied the gun. Set to None for
+    # symmetric self-play, or to the agent's seat if it isn't 0. (Multiplayer does NOT
+    # reset turn order on reload — that needs the separate multiplayer model.)
+    first_player_each_set: int | None = 0
+
     # Action-masking policy. When True, the engine additionally masks strictly
     # wasteful no-ops (smoke at full health, redundant peek/saw, medicine at full).
     # These are still *game-legal*; set False for strict real-UI parity (perception).
@@ -48,3 +58,5 @@ class GameConfig:
             raise ValueError("require 1 <= charge_min <= charge_max")
         if self.items_per_set_min < 0 or self.items_per_set_min > self.items_per_set_max:
             raise ValueError("require 0 <= items_per_set_min <= items_per_set_max")
+        if self.first_player_each_set not in (None, 0, 1):
+            raise ValueError("first_player_each_set must be None, 0, or 1")

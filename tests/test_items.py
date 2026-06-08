@@ -79,6 +79,36 @@ def test_adrenaline_steal_handcuffs_cuffs_opponent():
     assert s.items[1][Item.HANDCUFFS] == 0
 
 
+def test_inverter_self_shoot_combo_with_known_live():
+    # Two lives left, agent holds an inverter. Combo: invert the (known) live into a blank,
+    # shoot self safely to keep the turn, then land the remaining live on the opponent.
+    s = controlled_state(shells="LL", charges=[2, 4], max_charges=4, current_player=0,
+                         items0={Item.INVERTER: 1})
+    assert s.known_current(0) == LIVE            # deduced: no blanks remain
+    step(s, Action.USE_INVERTER)
+    assert s.shells[0] == BLANK
+    assert s.knowledge[0].current == BLANK        # agent KNOWS it flipped to blank
+    assert (s.live_remaining, s.blank_remaining) == (1, 1)
+    step(s, Action.SHOOT_SELF)                    # blank -> no damage, keep the turn
+    assert s.charges == [2, 4]
+    assert s.current_player == 0
+    assert s.known_current(0) == LIVE             # the remaining shell is the live one
+    step(s, Action.SHOOT_OPPONENT)                # land it on the opponent
+    assert s.charges[1] == 3
+
+
+def test_firing_a_live_leaks_the_count_to_the_opponent():
+    # Information dynamics: with two lives and no blanks, shooting one live at the Dealer
+    # makes the last shell publicly known to be live, which the Dealer then exploits.
+    from buckshot import HeuristicDealer
+    s = controlled_state(shells="LL", charges=[4, 4], max_charges=4, current_player=0)
+    step(s, Action.SHOOT_OPPONENT)                # fire a live; turn passes to the Dealer
+    assert s.current_player == 1
+    assert (s.live_remaining, s.blank_remaining) == (1, 0)
+    assert s.known_current(1) == LIVE             # Dealer deduces the last shell (public)
+    assert HeuristicDealer().choose_action(s) == Action.SHOOT_OPPONENT  # and uses it on us
+
+
 def test_knowledge_shifts_down_when_chamber_advances():
     s = controlled_state(shells="BLL", current_player=0)
     s.knowledge[0].current = BLANK

@@ -82,9 +82,20 @@ def new_round(
 
 
 def _start_new_set(state: GameState) -> None:
-    """Rack a new load: deal items to both players, then load the magazine."""
+    """Rack a new load (the game's `StartRound`): clear cuffs, optionally reset whose
+    turn it is, deal items, then load the magazine.
+
+    Single-player fidelity (verified from the decompiled `RoundManager.StartRound`): a
+    reload runs the full round-setup path, which clears all handcuffs and hands the first
+    turn back to the player — regardless of who emptied the gun. `first_player_each_set`
+    controls the turn reset; the very first load of a round keeps `new_round`'s starter.
+    """
+    is_reload = state.set_index >= 1
     state.set_index += 1
     state.saw_active = False
+    state.cuffed = [False, False]  # cuffs are cleared on every re-rack (StartRound)
+    if is_reload and state.config.first_player_each_set is not None:
+        state.current_player = state.config.first_player_each_set
     _deal_items(state)
     _load_magazine(state)
 
@@ -357,6 +368,11 @@ def _choose_adrenaline_target(state: GameState, p: int) -> int:
 
 
 def _invert_current(state: GameState) -> None:
+    # Capture who knew the shell BEFORE the flip — by an explicit peek OR by deduction
+    # from the public counts (e.g. no blanks left => it's live). Anyone who knew the old
+    # value knows the new one, which enables the "invert a known-live -> shoot self safely
+    # -> then shoot the opponent" combo.
+    pre_known = [state.known_current(0), state.known_current(1)]
     cur = state.shells[0]
     new = BLANK if cur == LIVE else LIVE
     state.shells[0] = new
@@ -366,9 +382,9 @@ def _invert_current(state: GameState) -> None:
     else:
         state.live_remaining -= 1
         state.blank_remaining += 1
-    for k in state.knowledge:  # a player who knew the shell sees it flip
-        if k.current is not None:
-            k.current = new
+    for p in (0, 1):
+        if pre_known[p] is not None:
+            state.knowledge[p].current = new
 
 
 # --------------------------------------------------------------------------- #

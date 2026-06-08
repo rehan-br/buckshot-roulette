@@ -21,6 +21,7 @@ from .engine import (
     new_round,
     step,
 )
+from .render import describe_action, narrate_events, render_state, watch_game
 from .simulate import GameResult, MatchResult, play_game, play_match
 from .solver import (
     EndgameSolver,
@@ -57,6 +58,7 @@ __all__ = [
     "OBS_DIM", "OBS_FIELDS",
     "Policy", "RandomPolicy", "GreedyPolicy", "HeuristicDealer",
     "play_game", "play_match", "GameResult", "MatchResult",
+    "render_state", "watch_game", "describe_action", "narrate_events",
     "EndgameSolver", "OptimalEndgamePolicy", "OptimalFullPolicy",
     "always_opponent", "always_self", "greedy_ratio", "load_distribution",
 ]

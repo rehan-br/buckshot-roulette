@@ -10,12 +10,21 @@ Verification strategy:
 import itertools
 import random
 
-from buckshot import GameConfig, new_round, step
+from buckshot import (
+    GameConfig,
+    GreedyPolicy,
+    HeuristicDealer,
+    RandomPolicy,
+    new_round,
+    play_match,
+    step,
+)
 from buckshot.solver import (
     OPP,
     SELF,
     EndgameSolver,
     OptimalEndgamePolicy,
+    OptimalFullPolicy,
     always_opponent,
     always_self,
     greedy_ratio,
@@ -152,3 +161,50 @@ def test_solver_matches_engine_montecarlo():
         acc += outcome
     mc = acc / n
     assert abs(mc - exact) < 0.03, f"exact={exact:.4f} mc={mc:.4f}"
+
+
+# ---- full-game (reload-aware) no-item solver -------------------------------- #
+def _full_exact_initial(cfg, solver):
+    n_mc = cfg.charge_max - cfg.charge_min + 1
+    return sum(solver.full_initial_value(mc, 0) for mc in range(cfg.charge_min, cfg.charge_max + 1)) / n_mc
+
+
+def test_full_value_is_a_probability():
+    cfg = GameConfig(enable_items=False)
+    s = EndgameSolver(config=cfg)
+    for mc in (2, 3, 4):
+        for L in range(1, 5):
+            for B in range(1, 5):
+                assert 0.0 <= s.full_value(mc, mc, L, B, 0) <= 1.0
+
+
+def test_full_solver_matches_engine_montecarlo():
+    cfg = GameConfig(enable_items=False)
+    s = EndgameSolver(config=cfg)
+    exact = _full_exact_initial(cfg, s)
+    full = OptimalFullPolicy(s)
+    # P0 always first so the empirical win-rate equals the exact game value.
+    res = play_match((full, full), games=6000, seed=7, config=cfg, alternate_first=False)
+    assert abs(res.p0_winrate - exact) < 0.03, (exact, res.p0_winrate)
+
+
+def test_full_optimal_guarantees_game_value_vs_any_opponent():
+    # Minimax: as player 0 (moving first), the full-optimal policy secures at least the
+    # game value against ANY opponent.
+    cfg = GameConfig(enable_items=False)
+    s = EndgameSolver(config=cfg)
+    exact = _full_exact_initial(cfg, s)
+    full = OptimalFullPolicy(s)
+    for opp, seed in [(GreedyPolicy(), 11), (HeuristicDealer(), 12), (RandomPolicy(), 13)]:
+        wr = play_match((full, opp), games=4000, seed=seed, config=cfg, alternate_first=False).p0_winrate
+        assert wr >= exact - 0.03, (type(opp).__name__, wr, exact)
+
+
+def test_full_optimal_beats_single_load_optimal():
+    # The full-game solver values inter-load charge leads; the single-load one doesn't.
+    cfg = GameConfig(enable_items=False)
+    s = EndgameSolver(config=cfg)
+    wr = play_match(
+        (OptimalFullPolicy(s), OptimalEndgamePolicy()), games=4000, seed=21, config=cfg
+    ).p0_winrate
+    assert wr > 0.6, wr

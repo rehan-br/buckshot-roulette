@@ -68,6 +68,9 @@ class EndgameSolver:
         self.draw = draw
         self._mm: dict[Endgame, float] = {}  # cache for the minimax (optimal/optimal) tree
         self._load_dist = load_distribution(config) if config is not None else None
+        # Who starts a fresh load after a reload (matches config.first_player_each_set):
+        # None => continue with whoever's turn it is.
+        self._reset_first = config.first_player_each_set if config is not None else None
         self._full: dict[Endgame, float] = {}
         self._w: dict[tuple[int, int, int], float] = {}
 
@@ -122,7 +125,10 @@ class EndgameSolver:
         elif c1 <= 0:
             v = 1.0
         elif L + B == 0:
-            v = self._wvalue(c0, c1, cur)  # load empty, both alive -> rack a new load
+            # Load empty, both alive -> rack a new load. The new load's first turn is the
+            # reset player (single-player) or continues with `cur` if no reset is configured.
+            next_cur = self._reset_first if self._reset_first is not None else cur
+            v = self._wvalue(c0, c1, next_cur)
         else:
             afters = {a: self._fafter(state, a) for a in (SELF, OPP)}
             v = max(afters.values()) if cur == 0 else min(afters.values())

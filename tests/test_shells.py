@@ -50,6 +50,26 @@ def test_beer_emptying_magazine_triggers_reload():
     assert s.total_remaining >= 2
 
 
+def test_reload_resets_to_player_and_clears_cuffs_single_player():
+    # Default config models single-player: a reload hands the first turn back to seat 0
+    # and clears handcuffs, even when the dealer (seat 1) emptied the gun.
+    s = controlled_state(shells="B", charges=3, current_player=1)
+    s.cuffed = [True, True]
+    step(s, Action.SHOOT_SELF)          # seat 1 self-blank keeps turn; magazine empties -> reload
+    assert s.set_index >= 2
+    assert s.current_player == 0         # reset to the player
+    assert s.cuffed == [False, False]    # cuffs cleared on the re-rack
+
+
+def test_reload_continues_turn_when_reset_disabled():
+    cfg = GameConfig(enable_items=False, first_player_each_set=None)
+    s = new_round(config=cfg, seed=0, max_charges=3, first_player=1)
+    set_shells(s, "B")
+    s.charges = [3, 3]
+    step(s, Action.SHOOT_SELF)          # self-blank keeps turn; reload with no reset
+    assert s.current_player == 1
+
+
 def test_total_remaining_tracks_shell_list():
     s = controlled_state(shells="LBLBL", charges=5)
     assert s.total_remaining == 5
