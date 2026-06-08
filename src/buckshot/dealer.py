@@ -80,7 +80,7 @@ class GreedyPolicy(Policy):
 
 class HeuristicDealer(Policy):
     """Faithful model of the in-game single-player Dealer (`DealerIntelligence.gd`,
-    verified by decompilation — see docs/game-mechanics.md).
+    verified by decompilation — see docs/strategy.md).
 
     It is deterministic given the known state — no bluffing, no opponent modeling.
     Each turn it chains items greedily in a FIXED priority (never saving them), then

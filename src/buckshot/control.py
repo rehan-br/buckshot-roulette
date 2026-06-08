@@ -8,7 +8,7 @@ loop is unit-testable end-to-end without the real game.
 
 Real implementations (`mss`/OpenCV perception, `pynput` actuation) plug into the same
 `Perceiver`/`Actuator` protocols; they need the live game to calibrate and verify, so
-they are intentionally not built here (see CLAUDE.md "Next steps").
+they are intentionally not built here (see docs/strategy.md "Next steps").
 """
 from __future__ import annotations
 
